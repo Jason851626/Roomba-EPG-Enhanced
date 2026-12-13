@@ -1,0 +1,66 @@
+name: Update US EPG
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 0,12 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: epg-update
+  cancel-in-progress: false
+
+jobs:
+  update-guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Download EPG engine
+        run: |
+          git clone --depth 1 -b master https://github.com/iptv-org/epg.git "$RUNNER_TEMP/epg"
+
+      - name: Install dependencies
+        run: |
+          cd "$RUNNER_TEMP/epg"
+          npm ci
+
+      - name: Generate XMLTV guide
+        run: |
+          cd "$RUNNER_TEMP/epg"
+          npm run grab -- --channels="$GITHUB_WORKSPACE/channels.xml" --output="$RUNNER_TEMP/guide.xml" --days=3 --maxConnections=1 --delay=1000
+
+      - name: Validate guide
+        run: |
+          python3 - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          path = os.path.join(os.environ["RUNNER_TEMP"], "guide.xml")
+          root = ET.parse(path).getroot()
+          assert root.tag == "tv", "Invalid XMLTV root"
+          programmes = root.findall("programme")
+          assert programmes, "No programmes retrieved"
+          print(f"Validated {len(programmes)} programme entries")
+          PY
+
+      - name: Publish guide
+        run: |
+          mkdir -p output
+          cp "$RUNNER_TEMP/guide.xml" output/guide.xml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add output/guide.xml
+          if ! git diff --cached --quiet; then
+            git commit -m "Update supplemental US EPG"
+            git push
+          fi
