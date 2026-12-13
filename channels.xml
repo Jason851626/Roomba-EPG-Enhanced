@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<channels>
+  <channel site="tvguide.com" site_id="9233003524" lang="en" xmltv_id="hbo2.us">HBO 2 East</channel>
+  <channel site="tvguide.com" site_id="9200016599" lang="en" xmltv_id="showtime.us">Paramount+ Showtime East</channel>
+  <channel site="tvguide.com" site_id="9233011832" lang="en" xmltv_id="amc.us">AMC East</channel>
+  <channel site="tvguide.com" site_id="9200004889" lang="en" xmltv_id="aande.us">A&amp;E East</channel>
+</channels>
